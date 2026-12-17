@@ -409,7 +409,7 @@
           (source === "snapshot" &&
            (!snapshotFresh(data) || data.count === 0 || data.items.length === 0))){
         renderUnavailable(target, kind);
-        return;
+        return "unavailable";
       }
       target.textContent = "";
       if (source === "snapshot"){
@@ -421,7 +421,7 @@
           ? "Открытых заявок пока нет. Оставьте заявку в @krdhandy_bot — публикация бесплатна."
           : "Анкет исполнителей пока нет. Зарегистрируйтесь в @krdhandy_bot как исполнитель.");
         target.appendChild(empty);
-        return;
+        return "rendered";
       }
       data.items.slice(0, 20).forEach(function(item){
         var card = el("div", "card feed-card");
@@ -440,6 +440,7 @@
         }
         target.appendChild(card);
       });
+      return "rendered";
     }
 
     function loadFeed(kind, apiUrl, fallbackUrl){
@@ -448,15 +449,14 @@
       return fetchJson(apiUrl, FEED_TIMEOUT_MS)
         .then(function(data){
           if (!validFeed(data)) throw new Error("bad api payload");
-          renderFeed(target, data, kind, "api");
-          return "api";
+          return renderFeed(target, data, kind, "api") === "rendered" ? "api" : "unavailable";
         })
         .catch(function(){
           return fetchJson(fallbackUrl, FEED_TIMEOUT_MS)
             .then(function(data){
               if (!validFeed(data)) throw new Error("bad snapshot");
-              renderFeed(target, data, kind, "snapshot");
-              return "snapshot";
+              return renderFeed(target, data, kind, "snapshot") === "rendered"
+                ? "snapshot" : "unavailable";
             })
             .catch(function(){
               renderUnavailable(target, kind);
