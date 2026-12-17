@@ -336,12 +336,23 @@
 
     // --- Лента: живой read-only API -> статический снимок при таймауте/ошибке. ---
     var FEED_TIMEOUT_MS = 4000;
+    // Снимок старше суток или пустой снимок не показываем как актуальные данные.
+    var SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    var TG_FEED = "https://t.me/krdhandy_orders";
+    var TG_BOT = "https://t.me/krdhandy_bot";
     var NAME = {loader:"Грузчик", handyman:"Разнорабочий", construction:"Строительные работы", other:"Другое"};
 
     function el(tag, cls, text){
       var node = document.createElement(tag);
       if (cls) node.className = cls;
       if (text != null) node.textContent = String(text); // данные НИКОГДА не в innerHTML
+      return node;
+    }
+
+    function feedLink(href, text){
+      var node = el("a", null, text);
+      node.href = href;
+      node.rel = "noopener";
       return node;
     }
 
@@ -369,11 +380,41 @@
       return !!data && Array.isArray(data.items) && typeof data.count === "number";
     }
 
-    function renderFeed(target, data, kind){
+    function snapshotFresh(data){
+      if (!validFeed(data) || !data.generated_at) return false;
+      var ts = Date.parse(data.generated_at);
+      if (!isFinite(ts)) return false;
+      var age = Date.now() - ts;
+      return age >= -5 * 60 * 1000 && age <= SNAPSHOT_MAX_AGE_MS;
+    }
+
+    function renderUnavailable(target, kind){
       target.textContent = "";
-      if (!validFeed(data)){
-        target.appendChild(el("p", "muted", "Не удалось загрузить данные."));
+      target.appendChild(el("p", "muted", "Онлайн-лента сейчас недоступна."));
+      var line = el("p", "muted");
+      line.appendChild(document.createTextNode(
+        kind === "orders" ? "Актуальные заявки: " : "Анкеты исполнителей: "));
+      line.appendChild(feedLink(kind === "orders" ? TG_FEED : TG_BOT,
+        kind === "orders" ? "@krdhandy_orders" : "@krdhandy_bot"));
+      target.appendChild(line);
+      var cta = el("p", "muted");
+      cta.appendChild(feedLink(TG_BOT + (kind === "orders"
+        ? "?start=src_site_customer" : "?start=src_site_worker"),
+        kind === "orders" ? "Оставить заявку в боте →" : "Стать исполнителем в боте →"));
+      target.appendChild(cta);
+    }
+
+    function renderFeed(target, data, kind, source){
+      if (!validFeed(data) ||
+          (source === "snapshot" &&
+           (!snapshotFresh(data) || data.count === 0 || data.items.length === 0))){
+        renderUnavailable(target, kind);
         return;
+      }
+      target.textContent = "";
+      if (source === "snapshot"){
+        target.appendChild(el("p", "muted feed-note",
+          "Статический снимок от " + data.generated_at + " — может быть неактуален."));
       }
       if (data.count === 0 || data.items.length === 0){
         var empty = el("p", "muted", kind === "orders"
@@ -407,18 +448,18 @@
       return fetchJson(apiUrl, FEED_TIMEOUT_MS)
         .then(function(data){
           if (!validFeed(data)) throw new Error("bad api payload");
-          renderFeed(target, data, kind);
+          renderFeed(target, data, kind, "api");
           return "api";
         })
         .catch(function(){
           return fetchJson(fallbackUrl, FEED_TIMEOUT_MS)
             .then(function(data){
               if (!validFeed(data)) throw new Error("bad snapshot");
-              renderFeed(target, data, kind);
+              renderFeed(target, data, kind, "snapshot");
               return "snapshot";
             })
             .catch(function(){
-              renderFeed(target, null, kind);
+              renderUnavailable(target, kind);
               return "unavailable";
             });
         });
@@ -437,7 +478,8 @@
         var live = sources.indexOf("api") >= 0;
         var snap = sources.indexOf("snapshot") >= 0;
         feedSource.textContent = "Источник: " +
-          (live ? "read-only API" : snap ? "статический снимок" : "недоступен");
+          (live ? "read-only API" : snap ? "статический снимок (может быть неактуален)" :
+           "недоступен — актуальные данные в Telegram");
       }
     });
 
