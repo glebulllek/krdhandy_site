@@ -1,51 +1,21 @@
-# KRD HANDY — лендинг
+# KRD HANDY — legacy landing repository (migration in progress)
 
-Статическая одностраничная страница без сборки. Источник — `index.html`, общие
-стили — `style.css`. Сайт опубликован на GitHub Pages:
-https://glebulllek.github.io/krdhandy_site/
+**Repository status:** legacy copy; scheduled for retirement after the replacement Pages deployment is verified.  
+**Canonical source of the landing site:** [`glebulllek/krdhandy_bot/landing/`](https://github.com/glebulllek/krdhandy_bot/tree/master/landing).
 
-## Состав
+The landing assets were copied into `krdhandy_bot/landing/` and their Git blob SHAs were compared with this repository. The files matched at the time of the migration audit.
 
-| Файл | Назначение |
-|---|---|
-| `index.html` | главная: hero, демо, конструктор, калькулятор, цены, безопасность, FAQ, документы |
-| `style.css` | общие стили главной и юридических страниц, адаптив и доступность |
-| `offer.html`, `rules.html`, `refund.html`, `privacy.html` | согласованные тексты из `docs_text.py` |
-| `og-image.png` | обложка 1200×630 для `og:image` |
-| `robots.txt`, `sitemap.xml` | SEO под Краснодар |
+A GitHub Actions workflow has been added to `krdhandy_bot` to publish that directory through GitHub Pages. The new Pages source setting and a successful deployment still require verification. Until that is complete, do not assume that this legacy Pages site has been safely decommissioned.
 
-Юридические страницы генерируются, а не правятся руками:
+## Maintenance rule
 
-```bash
-cd ~/krdhandy_bot/krdhandy_bot
-python3 scripts/generate_legal_pages.py
-python3 scripts/generate_og_image.py
-```
+- Do not make new feature or content changes in this repository.
+- Make all future landing, legal-page, SEO and image changes in `krdhandy_bot/landing/`.
+- Do not delete this repository until the replacement URL, legal pages, assets and redirects/SEO behavior have been checked.
+- This repository is retained temporarily as a migration reference only.
 
-После правок скопируйте содержимое `landing/` в клон `glebulllek/krdhandy_site`
-(сейчас `/data/data/com.termux/files/usr/tmp/opencode/krdhandy_site`) и запушьте
-в `main`. Проверка совпадения:
-`diff -rq ~/krdhandy_bot/krdhandy_bot/landing /data/data/com.termux/files/usr/tmp/opencode/krdhandy_site`
-(игнорируйте только `.git/`).
+## Historical contents
 
-## Воронки
+This repository contains the former static KRD HANDY landing page and supporting assets: main page, legal pages, stylesheet, Open Graph image, `robots.txt` and `sitemap.xml`.
 
-| Кнопка | Deep link | Событие в боте |
-|---|---|---|
-| Создать заявку | `?start=src_site_customer` | `landing_click`, `landing_customer_click` |
-| Найти работу | `?start=src_site_worker` | `landing_click`, `landing_worker_click` |
-| Демо-карточки | `?start=demo_loader` и др. | `demo_open` |
-| Черновик из конструктора | `?start=dr_<base32hex>` | `site_draft_start` + предзаполнение FSM |
-| Лента/футер | `@krdhandy_orders`, `@krdhandy` | — |
-
-Конструктор кодирует категорию, число работников, бюджет (uint24) и короткое
-описание (до 28 байт UTF-8) в base32hex. Длина `start` не превышает 64 символов.
-Телефон, адрес и дата в ссылку не попадают — их запрашивает бот. Декодер в
-`bot.py:decode_draft_arg`.
-
-## Важно
-
-Лендинг не заменяет бота: вся сделка, чат, подтверждение и оплата комиссии
-остаются в Telegram. Страница объясняет ценность и приводит в бота.
-Этап 2 (лента заявок и профили через API) не реализован: в базе пока только
-тестовые данные, показывать их как реальные запрещено.
+The Telegram bot, Mini App, backend, database and transaction workflows are maintained in `glebulllek/krdhandy_bot`.
